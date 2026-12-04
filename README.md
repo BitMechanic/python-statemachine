@@ -41,6 +41,9 @@ own inventory, position or other world facts alongside each step. The chart's ow
 output goes to stderr. Use side-effect-free
 guards so asking which actions are enabled preserves the current position.
 
+Diagrams also show guarded internal actions that change the world through a before or
+after callback. These appear inside the state where the player can perform them.
+
 ### Define a statechart
 
 ```py

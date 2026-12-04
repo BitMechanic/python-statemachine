@@ -667,6 +667,33 @@ class TestExtract:
         # parent has both incoming and outgoing, so it should be bidirectional
         assert "parent" in graph.bidirectional_compound_ids
 
+    @pytest.mark.parametrize("bound", [False, True])
+    def test_internal_transition_with_guard_and_after_effect(self, bound):
+        from statemachine.contrib.diagram.extract import extract
+
+        class Panel(StateChart):
+            idle = State(initial=True)
+            done = State(final=True)
+            toggle = idle.to.itself(
+                internal=True, cond="has_power", before="record", after="light"
+            )
+            finish = idle.to(done)
+
+            def has_power(self):
+                return True
+
+            def record(self):
+                pass
+
+            def light(self):
+                pass
+
+        chart = Panel() if bound else Panel
+        graph = extract(chart)
+        idle = next(state for state in graph.states if state.id == "idle")
+        bodies = [action.body for action in idle.actions if action.type == ActionType.INTERNAL]
+        assert bodies == ["toggle [has_power] / record, light"]
+
     def test_internal_transition_without_action(self):
         """Internal transition without on action has no internal action in diagram."""
         from statemachine.contrib.diagram.extract import extract

@@ -62,10 +62,15 @@ def _extract_state_actions(state: "State", getter) -> list[DiagramAction]:
 
     for transition in state.transitions:
         if transition.internal:
-            on_text = str(getter(transition.on))
-            if on_text:
+            groups = (transition.before, transition.on, transition.after)
+            effects = ", ".join(filter(None, (str(getter(group)) for group in groups)))
+            if effects:
+                label = str(transition.event)
+                guards = ", ".join(str(condition) for condition in transition.cond)
+                if guards:
+                    label += f" [{guards}]"
                 actions.append(
-                    DiagramAction(type=ActionType.INTERNAL, body=f"{transition.event} / {on_text}")
+                    DiagramAction(type=ActionType.INTERNAL, body=f"{label} / {effects}")
                 )
 
     return actions
