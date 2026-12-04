@@ -23,6 +23,26 @@ sync and async Python codebases.
 
 ## Quick start
 
+### Play a chart from the command line
+
+Install this checkout with `python -m pip install -e .` to use the fork's play command.
+It plays synchronous charts with parameterless events.
+Pass a dotted path to your chart class or a zero-argument function returning an instance.
+
+```sh
+python -m statemachine.contrib.play my_level.at_entry
+python -m statemachine.contrib.play my_level.at_entry take_part fit_part open_door
+```
+
+The first JSON line gives the active states and enabled event IDs. Each following line
+shows the event sent and the resulting state. A refused event stops the trace and exits
+with status 1. A chart can supply a pure, JSON-serializable `snapshot()` to show its
+own inventory, position or other world facts alongside each step. The chart's own print
+output goes to stderr. Use side-effect-free
+guards so asking which actions are enabled preserves the current position.
+
+### Define a statechart
+
 ```py
 >>> from statemachine import StateChart, State
 
