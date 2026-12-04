@@ -44,6 +44,50 @@ guards so asking which actions are enabled preserves the current position.
 Diagrams also show guarded internal actions that change the world through a before or
 after callback. These appear inside the state where the player can perform them.
 
+### Give the critic an expected playthrough
+
+A critic can write just the facts a player should observe in each step. For example,
+save these lines as `expect.jsonl` for a chart that starts with its power off.
+
+```jsonl
+{"status":"start","world":{"power":false}}
+{"status":"refused","event":"start_motor","world":{"power":false}}
+```
+
+Run `python -m statemachine.contrib.play my_level.at_entry --expect expect.jsonl`.
+Use a separate file for each player choice. The command exits with zero on a match.
+On the first disagreement it prints the event history, the actual world and the actions
+the player could still take. A refused event must be declared by the chart and ends
+that playthrough. Include `enabled` for the exact available choices at a particular step.
+
+### Bind a mechanic to the chart
+
+`statemachine.contrib.mechanics` supplies two reusable rules for synchronous charts.
+Construct each chart with its own `SlotWorld`. Its initial `parts` mapping puts each
+part in a named socket, in hand (`"held"`) or outside the slice (`"away"`).
+
+```python
+from statemachine import State, StateChart
+from statemachine.contrib.mechanics import SlotWorld, Socket
+
+class Workbench(StateChart):
+    bench = State(initial=True)
+    powered = State(final=True)
+    socket = Socket(bench, "cell", "power_socket", removable=True)
+    fit = socket.install()
+    take = socket.remove()
+    switch_on = bench.to(powered, cond=socket.occupied)
+
+chart = Workbench(model=SlotWorld({"cell": "held"}))
+```
+
+Use the same part ID in a second socket to preserve custody across locations.
+For a group of switches, bind `DistinctTargets("power", {"a": room_a, "b": room_b},
+repeat_event=False, on_complete=restore_power)` and attach `group.actuate("a")` and
+`group.actuate("b")` as events. Either order works. Each distinct target counts once.
+`restore_power(model)` runs on the final new target. Additional guards on individual
+targets can express a prerequisite such as exposing a concealed switch.
+
 ### Define a statechart
 
 ```py
