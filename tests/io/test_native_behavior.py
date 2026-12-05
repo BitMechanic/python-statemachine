@@ -30,6 +30,30 @@ states:
 
 
 class TestNativeBehavior:
+    async def test_inline_scxml_data_text_survives_each_new_play(self, sm_runner):
+        cls = load(
+            '<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" initial="a">'
+            '<datamodel><data id="lamp">unlit</data></datamodel><state id="a"/></scxml>',
+            format="scxml",
+        )
+        first = await sm_runner.start(cls)
+        assert first.model.lamp == "unlit"
+        first.model.lamp = "lit"
+        second = await sm_runner.start(cls)
+        assert second.model.lamp == "unlit"
+        assert first.model.lamp == "lit"
+
+    async def test_loaded_class_initializes_each_play_once(self, sm_runner):
+        cls = load(MICROWAVE, format="yaml")
+        first = await sm_runner.start(cls)
+        await sm_runner.send(first, "turn_on")
+        await sm_runner.send(first, "tick")
+        await sm_runner.send(first, "tick")
+        assert first.model.remaining == 0
+        second = await sm_runner.start(cls)
+        assert second.model.remaining == 2
+        assert first.model.remaining == 0
+
     async def test_microwave_runs(self, sm_runner):
         sm = await sm_runner.start(load(MICROWAVE, format="yaml"))
         assert "off" in sm.configuration_values

@@ -182,18 +182,13 @@ def create_invoke_init_callable():
     ``_invoke_session`` and ``_invoke_params`` are handled before any other callbacks run,
     even for machines without a datamodel.
     """
-    initialized = False
 
     def invoke_init(*args, **kwargs):
-        nonlocal initialized
-        if initialized:
-            return
-        initialized = True
         machine = kwargs.get("machine")
-        if machine is not None:
-            # Use get() not pop(): each callback receives a copy of kwargs
-            # (via EventData.extended_kwargs), so pop would be misleading.
-            machine._invoke_params = kwargs.get("_invoke_params")
-            machine._invoke_session = kwargs.get("_invoke_session")
+        if machine is None or vars(machine).get("_io_invoke_initialized"):
+            return
+        machine._io_invoke_initialized = True
+        machine._invoke_params = kwargs.get("_invoke_params")
+        machine._invoke_session = kwargs.get("_invoke_session")
 
     return invoke_init

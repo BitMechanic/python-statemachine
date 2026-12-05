@@ -559,13 +559,11 @@ def create_datamodel_action_callable(action: DataModel, evaluator: Evaluator) ->
     if not data_elements:
         return None
 
-    initialized = False
-
     def datamodel(*args, **kwargs):
-        nonlocal initialized
-        if initialized:
+        machine = kwargs["machine"]
+        if vars(machine).get("_io_datamodel_initialized"):
             return
-        initialized = True
+        machine._io_datamodel_initialized = True
 
         for act in data_elements:
             act(**kwargs)

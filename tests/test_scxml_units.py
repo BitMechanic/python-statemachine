@@ -827,6 +827,19 @@ class TestSendToInvokeParamSkip:
 
 
 class TestInvokeInitCallback:
+    def test_child_instances_keep_their_own_parameters(self):
+        from statemachine.io.system_variables import create_invoke_init_callable
+
+        callback = create_invoke_init_callable()
+        first, second = Mock(), Mock()
+        callback(machine=first, _invoke_session="one", _invoke_params={"part": 1})
+        callback(machine=second, _invoke_session="two", _invoke_params={"part": 2})
+        callback(machine=first, _invoke_session="other")
+        assert first._invoke_session == "one"
+        assert first._invoke_params == {"part": 1}
+        assert second._invoke_session == "two"
+        assert second._invoke_params == {"part": 2}
+
     def test_invoke_init_idempotent(self):
         """invoke_init only runs once, even if called multiple times."""
         from statemachine.io.system_variables import create_invoke_init_callable
